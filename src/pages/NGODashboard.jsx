@@ -24,7 +24,11 @@ const [selectedVolunteer, setSelectedVolunteer] = useState('');
     const fetchDonations = async () => {
       try {
         const res = await API.get('/donations');
-        setDonations(res.data);
+        // Filter donations that are either pending or accepted by this NGO
+        const relevantDonations = res.data.filter(d => 
+          d.status === 'Pending Pickup' || d.acceptedBy === ngoid
+        );
+        setDonations(relevantDonations);
       } catch (err) {
         console.error('Error fetching donations:', err);
       } finally {
@@ -71,20 +75,21 @@ const [selectedVolunteer, setSelectedVolunteer] = useState('');
 const handleAssignVolunteer = async () => {
   if (!selectedDonation || !selectedVolunteer) return;
   try {
-    await API.put(`/donations/${selectedDonation._id}/accept`, {
-      ngoId: ngoid,
+    // First accept the donation
+    await API.put(`/donations/${selectedDonation._id}/accept`, { ngoId: ngoid });
+
+    // Then create a delivery
+    await API.post('/deliveries', {
+      donationId: selectedDonation._id,
       volunteerId: selectedVolunteer,
+      ngoId: ngoid
     });
 
+    // Update local state
     setDonations((prev) =>
       prev.map((d) =>
         d._id === selectedDonation._id
-          ? {
-              ...d,
-              status: 'Accepted',
-              acceptedBy: ngoid,
-              volunteerId: selectedVolunteer,
-            }
+          ? { ...d, status: 'Accepted', acceptedBy: ngoid }
           : d
       )
     );
@@ -98,8 +103,15 @@ const handleAssignVolunteer = async () => {
 
   const handleVolunteerDecision = async (volunteerId, decision) => {
     try {
-      await API.put(`/volunteers/${volunteerId}/${decision}`);
-      setVolunteerRequests((prev) => prev.filter((v) => v._id !== volunteerId));
+      const status = decision === 'accept' ? 'accepted' : 'rejected';
+      await API.put(`/volunteers/${volunteerId}/status`, { status });
+      
+      // Refresh the lists after decision
+      const requestsRes = await API.get(`/volunteers/requests/${ngoid}`);
+      setVolunteerRequests(requestsRes.data);
+      
+      const availableRes = await API.get(`/volunteers/available/${ngoid}`);
+      setAvailableVolunteers(availableRes.data);
     } catch (err) {
       console.error('Error updating volunteer decision:', err);
     }
@@ -154,25 +166,22 @@ const handleAssignVolunteer = async () => {
       {donations.map((donation) => (
         <tr key={donation._id}>
           <td>{donation.foodType}</td>
-          <td>{donation.quantity}</td>
-          <td>{donation.pickupAddress}</td>
-          <td>{donation.donorName}</td>
-          <td>{donation.donorContact}</td>
+          <td>{donation.quantity} {donation.quantityUnit}</td>
+          <td>{donation.pickupLocation}</td>
+          <td>{donation.donorId?.username || 'Unknown'}</td>
+          <td>{donation.donorId?.email || 'N/A'}</td>
           <td>
             <span
               className={`badge ${
-                donation.status === 'Accepted' ? 'bg-success' : 'bg-warning text-dark'
+                donation.status === 'Accepted' ? 'bg-success' : 
+                donation.status === 'Delivered' ? 'bg-info' : 'bg-warning text-dark'
               }`}
             >
               {donation.status}
             </span>
           </td>
           <td>
-            {
-              donation.status === 'Accepted'
-                ? availableVolunteers.find((v) => v._id === donation.volunteerId)?.name || 'Assigned'
-                : '--'
-            }
+            {donation.status === 'Accepted' ? 'Assigned' : '--'}
           </td>
           <td>
             {donation.status === 'Pending Pickup' && (

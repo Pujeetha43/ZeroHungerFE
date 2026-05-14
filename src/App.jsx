@@ -12,6 +12,7 @@ import NGODashboard from './pages/NGODashboard'
 import VolunteerDashboard from './pages/VolunteerDashboard'
 import AdminDashboard from './pages/AdminDashboard'
 import SponsorDashboard from './pages/SponsorDashboard'
+import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
   const [count, setCount] = useState(0)
@@ -24,11 +25,11 @@ function App() {
               <Route path='/login' element={<Login></Login>}></Route>
               <Route path='/register' element={<Register></Register>}></Route>
               <Route path="/test-auth" element={<TestAuth />} />
-              <Route path="/donor-dashboard" element={<DonorDashboard />} />
-              <Route path="/ngo-dashboard" element={<NGODashboard />} />
-               <Route path="/volunteer-dashboard" element={<VolunteerDashboard />} />
-               <Route path="/admin-dashboard" element={<AdminDashboard />} />
-               <Route path="/sponsor-dashboard" element={<SponsorDashboard />} />
+              <Route path="/donor-dashboard" element={<ProtectedRoute allowedRoles={['donor']}><DonorDashboard /></ProtectedRoute>} />
+              <Route path="/ngo-dashboard" element={<ProtectedRoute allowedRoles={['ngo']}><NGODashboard /></ProtectedRoute>} />
+               <Route path="/volunteer-dashboard" element={<ProtectedRoute allowedRoles={['volunteer']}><VolunteerDashboard /></ProtectedRoute>} />
+               <Route path="/admin-dashboard" element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>} />
+               <Route path="/sponsor-dashboard" element={<ProtectedRoute allowedRoles={['sponsor']}><SponsorDashboard /></ProtectedRoute>} />
                
          </Routes>
       

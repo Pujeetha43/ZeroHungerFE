@@ -14,6 +14,7 @@ const DonorDashboard = () => {
     quantityUnit: "kgs",
     expiryDate: "",
     pickupLocation: "",
+    foodImage: null,
   });
   const [editDonation, setEditDonation] = useState(null);
 
@@ -51,6 +52,9 @@ const DonorDashboard = () => {
   const handleInputChange = (e) =>
     setNewDonation({ ...newDonation, [e.target.name]: e.target.value });
 
+  const handleFileChange = (e) =>
+    setNewDonation({ ...newDonation, foodImage: e.target.files[0] });
+
   const handleEditInputChange = (e) =>
     setEditDonation({ ...editDonation, [e.target.name]: e.target.value });
 
@@ -63,7 +67,7 @@ const DonorDashboard = () => {
     alert("User not logged in.");
     return;
   }
-  const { foodType, quantity, quantityUnit, expiryDate, pickupLocation } = newDonation;
+  const { foodType, quantity, quantityUnit, expiryDate, pickupLocation, foodImage } = newDonation;
 
   console.log("Submitting donation with data:", {
     donorId,
@@ -78,14 +82,24 @@ const DonorDashboard = () => {
     alert("Please fill all fields");
     return;
   }
+
+  // Create FormData for file upload
+  const formData = new FormData();
+  formData.append('donorId', donorId);
+  formData.append('foodType', foodType);
+  formData.append('quantity', quantity);
+  formData.append('quantityUnit', quantityUnit);
+  formData.append('expiryDate', expiryDate);
+  formData.append('pickupLocation', pickupLocation);
+  if (foodImage) {
+    formData.append('foodImage', foodImage);
+  }
+
   try {
-    const res = await API.post("/donations", {
-      donorId,
-      foodType,
-      quantity: quantity,
-      quantityUnit:quantityUnit,
-      expiryDate: expiryDate,
-      pickupLocation,
+    const res = await API.post("/donations", formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
     });
     console.log("Donation successful, response:", res.data);
     setDonations([res.data, ...donations]);
@@ -96,6 +110,7 @@ const DonorDashboard = () => {
       quantityUnit: "kgs",
       expiryDate: "",
       pickupLocation: "",
+      foodImage: null,
     });
     closeModal();
   } catch (err) {
@@ -309,6 +324,7 @@ const DonorDashboard = () => {
                 </div>
                 <input type="date" className="form-control mb-2" name="expiryDate" value={newDonation.expiryDate} onChange={handleInputChange} />
                 <input type="text" className="form-control mb-2" name="pickupLocation" placeholder="Pickup Location" value={newDonation.pickupLocation} onChange={handleInputChange} />
+                <input type="file" className="form-control mb-2" name="foodImage" accept="image/*" onChange={handleFileChange} />
               </div>
               <div className="modal-footer">
                 <button type="submit" className="btn btn-primary">Donate</button>
